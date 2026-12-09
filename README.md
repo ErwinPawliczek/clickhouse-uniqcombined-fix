@@ -26,8 +26,8 @@ that the proposed implementations going to be better than the `uniqCombined` fun
   2·10^10 most registers are at the cap and there is little information left: patched RMS error is 0.59% (simulation)
   / 0.69% (real, 30 runs) at 2·10^10, about 2× 1.04/√m at 1.5–2·10^10 for every K, 5% at 4.6·10^10 (K=17) and 34% at
   5.4·10^10 (K=12). When **every** register is at the cap (about 37B values for K=12, 46B for K=17, 65B for K=20) the
-  state only bounds the count from below; the patch then returns a finite lower bound (about 2^32·ln m, e.g. 50.4B for
-  K=17) instead of infinity. The shipped code returns about 6.2B there. `uniqCombined64` remains the right choice for
+  state only bounds the count from below; the patch then returns a finite lower bound (about 2^32·ln m: 50.6B for
+  K=17, 35.7B for K=12) instead of infinity. The shipped code returns about 6.2B there. `uniqCombined64` remains the right choice for
   very large sets.
 - **"Within 1%" is not true for every run at 20B.** At 1B–10B every one of 30 real runs is within 0.7% (1,000 simulated
   runs per point: 99th percentile 0.74–0.88%, 0–0.3% of runs off by more than 1%, worst 1.28%). At 20B the worst real
@@ -36,8 +36,9 @@ that the proposed implementations going to be better than the `uniqCombined` fun
   +0.02% at 1e8 for 32-bit states. `uniqCombined64`, String arguments and `uniqHLL12` (same class) change too, and so do
   ClickHouse's internal users of `HyperLogLogCounter` (DiskSet block filters, adaptive aggregation distinct-key
   counter). 5 stateless test references need updating (below).
-- **`size()` is slower** (≈ 8 ns → ≈ 140 ns on a 1B-value state; the τ series needs ~15–20 dependent square roots when
-  some register is at the cap). Measured end-to-end cost in a many-groups GROUP BY is below (Performance).
+- **`size()` is slower** (≈ 8 ns → ≈ 140 ns on a large K=17 state; the τ series needs ~13–22 dependent square roots when
+  some register is at the cap). In many-groups GROUP BY and finalization benchmarks the difference is within noise
+  (Performance).
 - **01016_uniqCombined64** says it exists "to ensure that the result is different" between `uniqCombined` and
   `uniqCombined64` at 1e7. With the patch both give 10022711 (they share all registers there except the few above rank
   16), so that test's intent needs rewording, not just a new reference.
@@ -171,7 +172,42 @@ UInt64 sequential and random, UInt32, Float64, String, tuples and two arguments,
 `uniqCombined64`. The binary equals the shipped harness in all 118 rows. 32-bit states at 1B: shipped −1.06..−1.43%,
 patched −0.26..+0.13%. 64-bit states move by +0.007..+0.008% everywhere. Full table: `data/results_inputs.csv`.
 
-@@E2E@@
+## End-to-end SQL on the full builds
+
+`ci/e2e.sh` (results in `ci/results/e2e_*.csv`), `clickhouse local`, `x = intHash64(number)` over `numbers_mt(n)`:
+
+| query | n | shipped build | patched build | patched error |
+|---|---|---|---|---|
+| `uniqCombined` (K=17) | 1B | 986,825,297 | 998,569,962 | −0.14% |
+| | 3B | 2,721,503,864 | 2,984,192,977 | −0.53% |
+| | 10B | 5,539,748,134 | 9,956,900,070 | −0.43% |
+| | 20B | 6,136,225,632 | 19,976,979,389 | −0.12% |
+| | 50B | 6,195,868,816 | 50,609,917,834 | saturated: lower bound |
+| | 100B | 6,195,868,816 | 50,609,917,834 | saturated: lower bound |
+| `uniqCombined(12)` | 1B | 968,722,231 | 980,082,740 | −1.99% (1.04/√m = 1.6%) |
+| | 20B | 6,135,865,526 | 20,001,481,509 | +0.01% |
+| | 50B | 6,194,288,074 | 35,724,438,794 | saturated: lower bound |
+| `uniqCombined(20)` | 1B | 987,863,546 | 999,700,212 | −0.03% |
+| | 20B | 6,136,727,724 | 20,018,922,530 | +0.09% |
+| | 50B | 6,195,860,266 | 50,104,083,896 | +0.21% |
+| `uniqCombined64` | 20B | 19,888,118,199 | 19,889,592,194 | −0.55% (unchanged within 0.007%) |
+| `uniqHLL12` | 1B | 993,103,333 | 1,005,477,434 | +0.55% (1.04/√m = 1.6%) |
+
+These are single runs (seed 0); the 30-run tables above carry the statistics. The shipped build equals the official
+26.12 binary on every row.
+
+- **Merge order:** 20B keys split into 10 parts plus 4 tiny parts (array and hash-set mode, overlapping keys) and
+  merged ascending, descending, in random order, as a two-level tree and with `arrayReduce`: always exactly the
+  single-pass value (shipped 6,136,225,632; patched 19,976,979,389).
+- **Empty state** and merging empty states: 0 on both.
+- **K=12 corners** (0..100k values): identical below the HyperLogLog switch (exact counts); single-run differences
+  around the switch are within 1.04/√m (e.g. at 2.5m = 10,240: shipped 10,361, patched 10,121).
+- **States written by ClickHouse 23.8.16.40** (`uniqCombined` K=12/17/20, String, `uniqCombined64`) read correctly on
+  both builds; patched values move by 0.007–0.05%.
+- **Many groups, K=12:** 100,000 groups of 10,000 distinct values each (just below the K=12 switch at 10,240): sum of
+  `uniqCombined(12)` is 1,015,348,262 shipped (+1.54%, every group biased the same way) vs 1,000,210,909 patched
+  (+0.02%).
+
 
 ## ClickHouse stateless tests (full build, shipped vs patched)
 
@@ -190,7 +226,26 @@ aggregator settings). With the patch, 5 references change; nothing else changes:
 
 `05430_hyperloglog_corrupted_state` passes with the patch (corrupted rank counts still throw `INCORRECT_DATA`).
 
-@@PERF@@
+## Performance
+
+`size()` alone (`perf/size_bench.md`, one core, real header): shipped 7–11 ns; patched 30 ns (K=12, 1M) and 117–155 ns
+(K=17, 1M..20B). The extra cost is the τ series (13–22 dependent square roots), which runs only when some register is
+at the cap; for K=17 that needs about 2^15 values in the group, for K=12 about 2^20.
+
+End-to-end (`perf/groupby.sh`, 1B rows, 8 threads, best of 3, two interleaved rounds; seconds):
+
+| query | shipped | patched |
+|---|---|---|
+| GROUP BY 2,000 groups × 500k values, `uniqCombined` (K=17) | 7.14 / 6.90 | 7.08 / 7.42 |
+| GROUP BY 100,000 groups × 10k values, `uniqCombined(12)` | 18.45 / 18.66 | 18.53 / 19.09 |
+| finalize 100,000 stored K=12 states | 0.196 / 0.187 | 0.187 / 0.201 |
+| finalize 2,000 stored K=17 states | 0.032 / 0.040 | 0.031 / 0.031 |
+
+The difference is within run-to-run noise (the box had other load). A group only pays τ after it has absorbed tens of
+thousands of values, so τ is well under 1% of that group's aggregation cost. A τ fast path (series in 1 − x, or a
+table) would cost bit-identity with the reference implementations and is not worth it on these numbers; τ is already
+skipped when no register is at the cap.
+
 
 ## Prior art and the docs
 
