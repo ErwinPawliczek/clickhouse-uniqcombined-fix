@@ -1,24 +1,49 @@
 # ClickHouse `uniqCombined`: a drop-in estimator fix for 32-bit states
 
-`uniqCombined` is ClickHouse's default "approximate count distinct" (HyperLogLog-based). For numeric arguments it uses a
-32-bit hash, and its final estimate uses the classic HyperLogLog formula plus hand-made corrections. Two things go wrong:
+`uniqCombined` is ClickHouse's recommended approximate count-distinct function (HyperLogLog-based). For numeric arguments, tuples and multiple
+arguments it uses a 32-bit hash, and its final estimate is the classic HyperLogLog formula plus hand-made corrections.
+Two things go wrong:
 
-1. **Above about 1B distinct values it undercounts, then collapses**: −1.3% at 1B, −9% at 3B, −45% at 10B, −69% at 20B
-   (open issue [#63066](https://github.com/ClickHouse/ClickHouse/issues/63066), "`uniqCombined` is wrong").
+1. **Above about 1B distinct values it undercounts, then collapses**: −1.2% at 1B, −8.9% at 3B, −45% at 10B, −69% at 20B
+   (30 runs each, real ClickHouse states; open issue [#63066](https://github.com/ClickHouse/ClickHouse/issues/63066)).
 2. **For any precision K other than the default 17 there is a +2.4% jump** at n = 2.5·2^K, where the code switches
-   from LinearCounting to raw HyperLogLog. Only K=17 has an empirical bias table; the code says the generator script
-   "doesn't work" (`AggregateFunctionUniqCombined.h`).
+   from LinearCounting to raw HyperLogLog. Only K=17 has an empirical bias table.
 
 Replacing only the final formula with **Otmar Ertl's improved estimator** (2017, [arXiv:1702.01284](https://arxiv.org/abs/1702.01284),
-section 4) fixes both, from the same registers. The stored state format does not change, so existing states in tables
-and materialized views give the corrected answer once the code is updated.
+section 4; used by Redis since 2018) fixes both from the same registers. The stored state format does not change, so
+existing states in tables and materialized views give the corrected answer once the code is updated.
 
-**Credit and honesty:** the estimator is Ertl's, not ours. What this repo adds is the evidence on real ClickHouse states
-and a small patch. Ertl's estimator was proposed for ClickHouse in [#2073](https://github.com/ClickHouse/ClickHouse/issues/2073)
-(2018), where the open question was "Is there any evidence that the proposed implementations going to be better than
-the `uniqCombined` function?". This is meant as that evidence.
+**Credit:** the estimator is Ertl's, not ours. This repo adds evidence on real ClickHouse states, a full ClickHouse
+build with the patch, and the patch itself. Ertl's estimator was proposed for ClickHouse in
+[#2073](https://github.com/ClickHouse/ClickHouse/issues/2073) (2018), where the open question was "Is there any evidence
+that the proposed implementations going to be better than the `uniqCombined` function?". This is meant as that evidence.
 
 ![fig1](figures/fig1_uniqcombined_large_n.png)
+
+## Threats to validity (read first)
+
+- **Not a fix past ~25B for 32-bit states.** A 32-bit hash with K=17 caps every register at rank 16. Past roughly
+  2·10^10 most registers are at the cap and there is little information left: patched RMS error is 0.59% (simulation)
+  / 0.69% (real, 30 runs) at 2·10^10, about 2× 1.04/√m at 1.5–2·10^10 for every K, 5% at 4.6·10^10 (K=17) and 34% at
+  5.4·10^10 (K=12). When **every** register is at the cap (about 37B values for K=12, 46B for K=17, 65B for K=20) the
+  state only bounds the count from below; the patch then returns a finite lower bound (about 2^32·ln m, e.g. 50.4B for
+  K=17) instead of infinity. The shipped code returns about 6.2B there. `uniqCombined64` remains the right choice for
+  very large sets.
+- **"Within 1%" is not true for every run at 20B.** At 1B–10B every one of 30 real runs is within 0.7% (1,000 simulated
+  runs per point: 99th percentile 0.74–0.88%, 0–0.3% of runs off by more than 1%, worst 1.28%). At 20B the worst real
+  run is −1.43% and 9% of simulated runs are off by more than 1% (worst 2.1%).
+- **Every HyperLogLog-mode answer changes slightly**, also for 64-bit states: +0.007% at 1M (α_m vs α_∞), about
+  +0.02% at 1e8 for 32-bit states. `uniqCombined64`, String arguments and `uniqHLL12` (same class) change too, and so do
+  ClickHouse's internal users of `HyperLogLogCounter` (DiskSet block filters, adaptive aggregation distinct-key
+  counter). 5 stateless test references need updating (below).
+- **`size()` is slower** (≈ 8 ns → ≈ 140 ns on a 1B-value state; the τ series needs ~15–20 dependent square roots when
+  some register is at the cap). Measured end-to-end cost in a many-groups GROUP BY is below (Performance).
+- **01016_uniqCombined64** says it exists "to ensure that the result is different" between `uniqCombined` and
+  `uniqCombined64` at 1e7. With the patch both give 10022711 (they share all registers there except the few above rank
+  16), so that test's intent needs rewording, not just a new reference.
+- The full ClickHouse build here is `ENABLE_LIBRARIES=0` (no theta sketches, BLAKE3, h3, …), so 9 of the 49 tests fail
+  on shipped and patched alike for environment reasons; they were compared shipped vs patched only. The patch has not
+  been through ClickHouse CI.
 
 ## The code today
 
@@ -28,7 +53,7 @@ the `uniqCombined` function?". This is meant as that evidence.
 double raw_estimate = alpha_m * bucket_count * bucket_count / denominator.get();
 ...
 if (raw_estimate > (pow2_32 / 30.0))
-    fixed_estimate = raw_estimate;                        // no correction above 2^32/30 (removed in #1844, 2018)
+    fixed_estimate = raw_estimate;                        // no correction above 2^32/30
 else
     fixed_estimate = applyCorrection(raw_estimate);        // LinearCounting below 2.5m, or the K=17 bias table
 ```
@@ -37,51 +62,90 @@ With a 32-bit hash and K=17, each register holds at most rank 32 − 17 + 1 = 16
 unbounded. By 1B distinct values about 21% of registers sit at the cap, by 10B about 90% (fig 3), and the raw formula
 undercounts more and more.
 
+![fig3](figures/fig3_mechanism_register_cap.png)
+
 ## The fix
 
-`patch/0001-hyperloglog-ertl-estimator.patch` (one file, +67 −33 lines). For `HyperLogLogMode::FullFeatured`, `size()` now
-returns Ertl's estimator, computed from the histogram of register values C_0..C_(q+1), with q = 32 − K:
+`patch/0001-hyperloglog-ertl-estimator.patch` (one file, +86 −31, applies to master f61dbee). For
+`HyperLogLogMode::FullFeatured`, `size()` returns Ertl's estimator, computed from the histogram of register values
+C_0..C_(q+1), with q = hash bits − K:
 
 ```
 z = m·τ(1 − C_(q+1)/m);  for k = q..1: z = (z + C_k)/2;  z += m·σ(C_0/m);  estimate = m² / (2 ln 2 · z)
-σ(x) = x + Σ_k≥1 x^(2^k)·2^(k−1)       (empty registers: replaces LinearCounting and the bias table)
-τ(x) = (1 − x − Σ_k≥1 (1 − x^(2^−k))²·2^−k)/3   (registers at the cap: replaces the missing large-range correction)
+σ(x) = x + Σ_k≥1 x^(2^k)·2^(k−1)                 (empty registers: replaces LinearCounting and the bias table)
+τ(x) = (1 − x − Σ_k≥1 (1 − x^(2^−k))²·2^−k)/3     (registers at the cap: replaces the missing large-range correction)
 ```
 
-- No empirical constants, no table, no thresholds.
+- No empirical constants, table or thresholds. The order of operations is the reference implementation's and Redis's.
 - For K ≥ 12 (all `uniqCombined` precisions) the histogram is already kept in the state (`Denominator::rank_count`), so
   `size()` stays O(max_rank). For the compact denominator the registers are scanned once.
+- All registers at the cap: one register is counted one rank lower, which gives a finite lower bound.
+- Rank counts that do not add up to the number of buckets throw `INCORRECT_DATA` (keeps the corrupted-state check of
+  `05430_hyperloglog_corrupted_state`, which the first version of the patch turned into a silent 0).
 - Serialization, insert and merge are untouched. Other modes (Raw, LinearCounting, BiasCorrected) are untouched.
 
 ## How it was verified
 
-- **Real states:** the official `clickhouse` binary (26.12.1.2132, `clickhouse local`) exported
-  `uniqCombined(K)(x)` and `uniqCombinedState(K)(x)` for `x = intHash64(number + seed·10^11)` over `numbers_mt(n)`.
-- **Real header:** `harness/` compiles the real `HyperLogLogCounter.h` twice, shipped (master) and patched, with only the
-  I/O and exception headers stubbed (`harness/shim`). It reads each exported state and calls `size()`.
-- **Check:** for all 2,069 exported states the shipped harness returns exactly the number the ClickHouse binary
-  returned, so the harness is the real code path. The patched harness is then the patched code on the same state.
-- **Independent second computation:** a register-level simulation in Python (`sim/hll_sim.py`, exact model of 32-bit
-  hashes, bucket choice and rank cap) reproduces the shipped curve and the maintainers' own number in #63066
-  (20B → 6.14B; simulation −69.25%, real −69.32%).
-- `harness/unit.cpp`: the patched estimate is identical from stored rank counts and from a register scan, after merges,
-  and 0 for an empty counter.
+1. **Full ClickHouse build.** master f61dbee built with clang-22 (Release, `ENABLE_LIBRARIES=0`), once shipped and
+   once patched. The shipped build returns exactly what the official 26.12.1.2132 binary returns on every end-to-end
+   query below.
+2. **Real states + real header.** The official binary exported `uniqCombined(K)(x)` and `uniqCombinedState(K)(x)` for
+   `x = intHash64(number + seed·10^11)`. `harness/` compiles the real `HyperLogLogCounter.h` shipped and patched
+   (only I/O and exception headers stubbed) and calls `size()` on each state. On 2,337 states (K=12..20, 1M..20B, all
+   input types) the shipped harness returns exactly what the binary returned; the patched harness returns exactly what
+   the patched build returns.
+3. **Cross-check against independent implementations.** On 2,200 real states the patched estimate is bit-identical
+   to Ertl's reference code (`ImprovedRawEstimator`, on-demand and precalculated, copied verbatim into `xcheck/`) and
+   to Redis's `hllSigma`/`hllTau` formula, and the rounded result equals Redis's `llroundl` in every case (max
+   relative difference 0).
+4. **Register-level simulation** (`sim/hll_sim.py`): exact model of 32-bit hashes, bucket choice and the rank cap;
+   matches the real states (shipped bias within 0.01 points at 1B..20B, patched RMS 0.285/0.287/0.317/0.349/0.591%
+   vs real 0.276/0.325/0.333/0.346/0.693%).
+5. **Unit tests** (`harness/unit.cpp`): estimate identical from stored rank counts and from a register scan, after
+   merges, 0 for an empty counter, finite lower bound for an all-saturated counter.
 
-## Results (real ClickHouse states)
+## Results
 
-**K = 17 (default), 32-bit hash:**
+**K = 17 (default), real ClickHouse states, 30 runs per n** (error in %, 95% CI from the t distribution):
 
-| distinct values | runs | shipped mean (min..max) | patched mean (min..max) |
-|---|---|---|---|
-| 1,000,000 | 5 | -0.18% (-0.63..+0.37) | -0.17% (-0.62..+0.38) |
-| 100,000,000 | 5 | -0.08% (-0.49..+0.50) | -0.06% (-0.47..+0.52) |
-| 1,000,000,000 | 5 | -1.27% (-1.49..-0.94) | -0.10% (-0.32..+0.25) |
-| 3,000,000,000 | 5 | -9.05% (-9.28..-8.62) | -0.22% (-0.53..+0.32) |
-| 6,000,000,000 | 3 | -25.52% (-25.55..-25.46) | -0.19% (-0.32..-0.02) |
-| 10,000,000,000 | 3 | -44.57% (-44.60..-44.52) | -0.22% (-0.43..+0.03) |
-| 20,000,000,000 | 3 | -69.32% (-69.33..-69.31) | -0.14% (-0.78..+0.49) |
+| distinct values | runs | shipped mean [95% CI] | shipped RMS | patched mean [95% CI] | patched RMS | patched min..max |
+|---|---|---|---|---|---|---|
+| 1,000,000,000 | 30 | -1.18% [-1.28, -1.08] | 1.21% | +0.003% [-0.102, +0.107] | 0.276% | -0.55..+0.58 |
+| 3,000,000,000 | 30 | -8.88% [-8.98, -8.79] | 8.88% | +0.013% [-0.111, +0.136] | 0.325% | -0.64..+0.69 |
+| 6,000,000,000 | 30 | -25.42% [-25.48, -25.37] | 25.42% | +0.012% [-0.115, +0.138] | 0.333% | -0.53..+0.68 |
+| 10,000,000,000 | 30 | -44.52% [-44.54, -44.49] | 44.52% | +0.037% [-0.094, +0.168] | 0.346% | -0.54..+0.68 |
+| 20,000,000,000 | 30 | -69.32% [-69.32, -69.32] | 69.32% | -0.109% [-0.369, +0.151] | 0.693% | -1.43..+1.00 |
 
-**K ≠ 17 at the switch point n = 2.5·2^K** (K=17 has the bias table, so no jump):
+**Simulation, K = 17, 1,000 runs per n:**
+
+simulation, K=17, 1000 runs per point:
+| n | shipped mean | patched mean | patched RMS | patched 99th pct of abs error | share of runs off by >1% | worst run |
+|---|---|---|---|---|---|---|
+| 1,000,000,000 | -1.19% | -0.003% | 0.285% | 0.74% | 0.0% | 0.86% |
+| 3,000,000,000 | -8.89% | +0.005% | 0.287% | 0.72% | 0.1% | 1.19% |
+| 6,000,000,000 | -25.43% | +0.005% | 0.317% | 0.82% | 0.3% | 1.06% |
+| 10,000,000,000 | -44.52% | +0.002% | 0.349% | 0.88% | 0.2% | 1.28% |
+| 20,000,000,000 | -69.32% | -0.004% | 0.591% | 1.59% | 9.0% | 2.10% |
+
+**K = 12..20, n from the HyperLogLog switch to 2^40 (simulation, 50–200 runs per point).** Patched RMS relative to
+1.04/√m:
+
+sweep (simulation): patched RMS / (1.04/sqrt m), 32-bit hash
+| K | 1.04/√m | worst ratio, 2^(K-4) .. 1e10 | ratio at ~2e10 | patched RMS at ~5e10 | shipped worst ratio below 1e9 |
+|---|---|---|---|---|---|
+| 12 | 1.625% | 1.14 | 1.8 (n=1.8e+10) | 34.2% (n=5.4e+10) | 1.6 |
+| 13 | 1.149% | 1.15 | 2.0 (n=2e+10) | 35.2% (n=6e+10) | 2.3 |
+| 14 | 0.812% | 1.13 | 2.5 (n=2.3e+10) | 10.2% (n=4.6e+10) | 3.0 |
+| 15 | 0.575% | 1.24 | 2.0 (n=1.8e+10) | 13.0% (n=5.1e+10) | 4.3 |
+| 16 | 0.406% | 1.13 | 2.2 (n=2.1e+10) | 16.4% (n=5.7e+10) | 6.0 |
+| 17 | 0.287% | 1.26 | 1.9 (n=1.8e+10) | 5.4% (n=4.6e+10) | 2.5 |
+| 18 | 0.203% | 1.18 | 2.2 (n=2.1e+10) | 3.8% (n=5.2e+10) | 13.1 |
+| 19 | 0.144% | 1.27 | 2.1 (n=1.8e+10) | 2.2% (n=4.3e+10) | 17.0 |
+| 20 | 0.102% | 1.14 | 1.9 (n=2.1e+10) | 2.7% (n=4.9e+10) | 26.2 |
+
+![fig4](figures/fig4_sweep_k12_20.png)
+
+**K ≠ 17 at the switch point n = 2.5·2^K** (real states; K=17 has the bias table, so no jump):
 
 | K | n = 2.5·2^K | runs | 1.04/√m | shipped bias | shipped RMS | patched bias | patched RMS |
 |---|---|---|---|---|---|---|---|
@@ -94,7 +158,7 @@ z = m·τ(1 − C_(q+1)/m);  for k = q..1: z = (z + C_k)/2;  z += m·σ(C_0/m); 
 
 ![fig2](figures/fig2_k_not_17_bump.png)
 
-**Standard error vs the textbook 1.04/√m** (100 independent runs; a 100-run SD is uncertain by about ±7%):
+**Standard error vs 1.04/√m** (100 runs; a 100-run SD is uncertain by about ±7%):
 
 | K | n | runs | 1.04/√m | shipped SD | patched SD | patched mean |
 |---|---|---|---|---|---|---|
@@ -102,45 +166,69 @@ z = m·τ(1 − C_(q+1)/m);  for k = q..1: z = (z + C_k)/2;  z += m·σ(C_0/m); 
 | 14 | 1,000,000 | 100 | 0.812% | 0.832% | 0.832% | -0.006% |
 | 17 | 10,000,000 | 100 | 0.287% | 0.296% | 0.296% | +0.047% |
 
-Away from the problem regions, shipped and patched agree to a few hundredths of a percent, and both match 1.04/√m. At
-large n the simulation shows the patched error staying near 1.04/√m:
+**Input types** (real states, `optimize_injective_functions_inside_uniq = 0` so that `toString` is not stripped):
+UInt64 sequential and random, UInt32, Float64, String, tuples and two arguments, for `uniqCombined` and
+`uniqCombined64`. The binary equals the shipped harness in all 118 rows. 32-bit states at 1B: shipped −1.06..−1.43%,
+patched −0.26..+0.13%. 64-bit states move by +0.007..+0.008% everywhere. Full table: `data/results_inputs.csv`.
 
-simulation, K=17, 200 runs per point (RMS error, %):
-| n | shipped | Ertl |
-|---|---|---|
-| 1.06e+06 | 0.28 | 0.28 |
-| 1.12e+08 | 0.30 | 0.30 |
-| 1.15e+09 | 1.58 | 0.29 |
-| 3.25e+09 | 10.21 | 0.30 |
-| 5.46e+09 | 22.45 | 0.29 |
-| 9.17e+09 | 41.11 | 0.34 |
-| 2e+10 | 69.25 | 0.59 |
+@@E2E@@
 
-![fig3](figures/fig3_mechanism_register_cap.png)
+## ClickHouse stateless tests (full build, shipped vs patched)
 
-## Caveats
+All 49 tests in `tests/queries/0_stateless` that mention `uniqCombined`, `uniqHLL12` or `HyperLogLog` were run
+against both builds (`ci/run_tests.sh`, `ci/compare.py`, outputs in `ci/results/`). 40 pass on the shipped build; the
+other 9 fail on both builds identically (missing libraries in this build, the stateful `test.hits` dataset, adaptive
+aggregator settings). With the patch, 5 references change; nothing else changes:
 
-- The estimator is from Ertl (2017); Redis has used it since 2018. Nothing here is new math.
-- Real-state runs per point are small at the largest n (3–5) because each 20B run scans 20B rows; the simulation
-  (200 runs per point) carries the RMS numbers. Patched RMS below 1.04/√m at K=18/20 is 10-run noise.
-- 32-bit states still have an information limit: past roughly 2·10^10 almost every register is at the cap, and the
-  error grows (simulation: 0.6% RMS at 2·10^10). An all-capped state returns a huge number instead of a lower bound.
-  `uniqCombined64` remains the right choice for very large sets; this patch fixes existing 32-bit states and queries.
-- The answers of `uniqCombined` change slightly everywhere (by about 0.01–0.02% in the normal range), so ClickHouse's test
-  references with exact `uniqCombined` / `uniqHLL12` outputs would need updating. The K=17 bias table becomes unused.
-- This is the patched header compiled in a harness, not a full ClickHouse build, and the patch has not been through
-  ClickHouse CI.
-- `uniqHLL12` uses the same class and also changes; its separate small-n problem (weak `intHash32` low bits, #1844)
-  is a hash issue this patch does not address.
+| test | what changes |
+|---|---|
+| 00212_long_shard_aggregate_function_uniq | `uniqHLL12` per group (~54k values): +18 each (+0.033% = α_m → α_∞ for m = 4096) |
+| 01016_uniqCombined64 | `uniqCombined(number)` 10021957 → 10022711, `uniqCombined64(number)` 10021969 → 10022711 (now equal; see threats) |
+| 01865_aggregator_overflow_row | 10020 → 10021 |
+| 04511_uniq_combined_sparse_column | 20k-value cases move by ±1 |
+| 05366_uniq_combined_merge_into_empty | 100k-value cases: 100314 → 100341 (K=17), 98160 → 98192 (K=12); all merge-order and container-size equalities still hold |
+
+`05430_hyperloglog_corrupted_state` passes with the patch (corrupted rank counts still throw `INCORRECT_DATA`).
+
+@@PERF@@
+
+## Prior art and the docs
+
+- [#2073](https://github.com/ClickHouse/ClickHouse/issues/2073) (2018) proposed Ertl's estimators; closed without an
+  implementation after "Is there any evidence that the proposed implementations going to be better than the
+  `uniqCombined` function?" (2022).
+- [#63066](https://github.com/ClickHouse/ClickHouse/issues/63066) (open): `uniqCombined` on 20B values returns 6.14B.
+- [#7213](https://github.com/ClickHouse/ClickHouse/issues/7213) (2019): a 32-bit hash could count past 2^32 with a
+  correction "until about 25B values". [#6078](https://github.com/ClickHouse/ClickHouse/issues/6078): `uniqCombined`
+  on 1.08T rows gave 6.2B. [#94322](https://github.com/ClickHouse/ClickHouse/issues/94322) (open) asks for LogLog-Beta.
+- No ClickHouse code or PR uses Ertl's estimator (`hllTau`, 1702.01284). Recent HyperLogLog PRs (#109831, #126670,
+  #130149, #135181) do not change the estimator.
+- The `uniqCombined` docs say the error "will raise quickly after a few tens of billions"; it is already −1.2% at 1B
+  and −9% at 3B. They also describe 6-bit cells and 96 KiB; 32-bit states use 5-bit cells, 80 KiB of registers for
+  K=17 (6-bit / 96 KiB is the 64-bit state). The `uniqCombined64` docs show `uniqCombined(1e10)` = 5,545,308,725.
 
 ## Reproduce
 
 ```bash
-harness/build.sh                      # fetches the header at f61dbee, applies the patch, builds, runs unit test + K=17 states
-CLICKHOUSE=/path/to/clickhouse python3 harness/export_states.py big   # also: bump, bump12, se
+# harness, unit tests, cross-check (needs clang++ >= 17)
+harness/build.sh
+CLICKHOUSE=/path/to/clickhouse python3 harness/export_states.py big30   # also: big, bump, bump12, se
+CLICKHOUSE=/path/to/clickhouse python3 harness/inputs_test.py
+# full ClickHouse build (clang-22, ~14 GB checkout with submodules, a few hours on 8 cores)
+git clone https://github.com/ClickHouse/ClickHouse && cd ClickHouse && git checkout f61dbee && git submodule update --init --recursive
+cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22 -DCMAKE_BUILD_TYPE=Release \
+  -DENABLE_LIBRARIES=0 -DENABLE_TESTS=0 -DENABLE_UTILS=0 -DENABLE_EMBEDDED_COMPILER=0 -DENABLE_RUST=0 -DCOMPILER_CACHE=disabled
+ninja -C build clickhouse && cp build/programs/clickhouse clickhouse-shipped
+patch -p1 < 0001-hyperloglog-ertl-estimator.patch && ninja -C build clickhouse && cp build/programs/clickhouse clickhouse-patched
+# tests, end-to-end SQL, perf
+ci/run_tests.sh clickhouse-shipped out/shipped . ci/uniq_tests.txt && ci/run_tests.sh clickhouse-patched out/patched . ci/uniq_tests.txt
+python3 ci/compare.py . out/shipped out/patched
+ci/e2e.sh clickhouse-shipped shipped; ci/e2e.sh clickhouse-patched patched
+perf/groupby.sh clickhouse-shipped shipped; perf/groupby.sh clickhouse-patched patched
+# simulation, tables, figures
+cd sim && python3 hll_sim.py 17 200 && python3 bigsim.py && for K in 12 13 14 15 16; do python3 sweep.py $K 200; done && python3 sweep.py 17 100 && python3 sweep.py 18 100 && python3 sweep.py 19 50 && python3 sweep.py 20 50 && python3 sweep_fix.py; cd ..
 python3 scripts/tables.py && python3 scripts/make_figures.py
-cd sim && python3 hll_sim.py 17 200   # simulation
 ```
 
-`data/` has every result CSV and the 29 K=17 states behind the first table (`.bin` = RowBinary state, `.val` = value
-returned by ClickHouse).
+`data/` has every result CSV and the 29 K=17 states behind fig 3 (`.bin` = RowBinary state, `.val` = value returned
+by ClickHouse).
