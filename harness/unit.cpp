@@ -19,6 +19,14 @@ int main()
         printf("n=%llu stable=%llu compact=%llu rel=%+.4f\n", (unsigned long long)n, (unsigned long long)a->size(), (unsigned long long)b->size(), n ? double(a->size()) / n - 1 : 0.0);
         fails += a->size() != b->size();
     }
+    {
+        /// Every register at max_rank (hash values whose bits above the bucket are all zero): finite lower bound, not infinity.
+        auto a = std::make_unique<Stable>(); auto b = std::make_unique<Compact>();
+        for (UInt64 bucket = 0; bucket < 4096; ++bucket) { a->insert(bucket); b->insert(bucket); }
+        printf("all registers saturated: stable=%llu compact=%llu (2^32 * ln(4096) = %.0f)\n",
+               (unsigned long long)a->size(), (unsigned long long)b->size(), 4294967296.0 * std::log(4096.0));
+        fails += a->size() != b->size() || a->size() >= (1ULL << 40);
+    }
     printf(fails ? "FAIL\n" : "OK\n");
     return fails;
 }

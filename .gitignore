@@ -6,3 +6,6 @@ harness/h_patched
 harness/unit
 harness/states/
 __pycache__/
+harness/xcheck
+perf/taubench
+perf/*.bin

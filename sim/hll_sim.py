@@ -41,6 +41,8 @@ def tau(x):
 def ertl(r,p,hbits=32):
     m=1<<p;q=hbits-p
     C=np.bincount(r,minlength=q+2)
+    if C[q+1]==m:   # all registers saturated: same clamp as the C++ patch
+        C[q+1]-=1; C[q]+=1
     z=m*tau(1-C[q+1]/m)
     for k in range(q,0,-1): z=0.5*(z+C[k])
     z+=m*sigma(C[0]/m)

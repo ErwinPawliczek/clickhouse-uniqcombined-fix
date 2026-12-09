@@ -8,20 +8,23 @@ RED, BLUE = '#d62728', '#1f77b4'
 def load(f):
     d = pd.read_csv(f); d['es'] = 100 * (d.shipped_harness / d.n - 1); d['ep'] = 100 * (d.patched_harness / d.n - 1); return d
 
-# Figure 1: headline, K = 17 (default), 32-bit hash
-sim = np.loadtxt('sim/hll_p17.txt'); big = load('data/results_big.csv')
-g = big.groupby('n').agg(s=('es', 'mean'), smin=('es', 'min'), smax=('es', 'max'), p=('ep', 'mean'), pmin=('ep', 'min'), pmax=('ep', 'max')).reset_index()
+# Figure 1: headline, K = 17 (default), 32-bit hash. Points: 30 real states per n (mean, 95% CI as error bar, min..max as
+# thin line). Curves: register-level simulation (sim/hll_p17.txt, 200 runs per point).
+sim = np.loadtxt('sim/hll_p17.txt'); big = load('data/results_big30.csv')
+g = big.groupby('n').agg(s=('es', 'mean'), ss=('es', 'std'), smin=('es', 'min'), smax=('es', 'max'),
+                         p=('ep', 'mean'), ps=('ep', 'std'), pmin=('ep', 'min'), pmax=('ep', 'max'), k=('ep', 'size')).reset_index()
 fig, ax = plt.subplots(figsize=(8, 4.8))
 ax.semilogx(sim[:, 0], 100 * sim[:, 1], color=RED, lw=1.5, alpha=.5, label='shipped formula (simulation)')
 ax.semilogx(sim[:, 0], 100 * sim[:, 3], color=BLUE, lw=1.5, alpha=.5, label='Ertl formula (simulation)')
-ax.errorbar(g.n, g.s, yerr=[g.s - g.smin, g.smax - g.s], fmt='s', color=RED, ms=7, capsize=3, label='shipped, real ClickHouse states')
-ax.errorbar(g.n, g.p, yerr=[g.p - g.pmin, g.pmax - g.p], fmt='o', color=BLUE, ms=7, capsize=3, label='patched, same real states')
+ax.vlines(g.n, g.smin, g.smax, color=RED, lw=1); ax.vlines(g.n * 1.04, g.pmin, g.pmax, color=BLUE, lw=1)
+ax.plot(g.n, g.s, 's', color=RED, ms=7, label='shipped, 30 real ClickHouse states per point (min..max)')
+ax.plot(g.n * 1.04, g.p, 'o', color=BLUE, ms=7, label='patched, same real states (min..max)')
 ax.axvline(2**32, color='gray', ls=':', lw=1); ax.text(2**32 * 1.08, -40, '$2^{32}$', color='gray')
-for _, r in g[g.n >= 1e9].iterrows():
+for _, r in g.iterrows():
     ax.annotate(f'{r.s:.0f}%' if abs(r.s) >= 2 else f'{r.s:.1f}%', (r.n, r.s), textcoords='offset points', xytext=(-34, -4), color=RED, fontsize=9)
 ax.set_xlim(5e5, 2.6e10); ax.set_ylim(-75, 5)
 ax.set_xlabel('true number of distinct values'); ax.set_ylabel('error of uniqCombined (%)')
-ax.set_title('ClickHouse uniqCombined, default K=17: same 96 KiB state, two formulas')
+ax.set_title('ClickHouse uniqCombined, default K=17: same 80 KiB state, two formulas')
 ax.legend(loc='lower left', fontsize=9, frameon=False); ax.grid(alpha=.25)
 fig.tight_layout(); fig.savefig('figures/fig1_uniqcombined_large_n.png', dpi=200)
 
@@ -61,3 +64,18 @@ ax.set_title('why: a 32-bit hash caps K=17 registers at 16;\nthe shipped formula
 h1, l1 = ax.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels(); ax.legend(h1 + h2, l1 + l2, loc='upper left', frameon=False, fontsize=9)
 ax.grid(alpha=.25); ax2.spines['right'].set_visible(True); fig.tight_layout(); fig.savefig('figures/fig3_mechanism_register_cap.png', dpi=200)
 print(m.to_string())
+
+# Figure 4: sweep K = 12..20, n from the HLL switch (2^(K-4)) to 2^40, simulation; RMS error relative to 1.04/sqrt(m)
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharex=True)
+cm = plt.get_cmap('viridis')
+for K in range(12, 21):
+    d = pd.read_csv(f'sim/sweep_K{K}.csv').sort_values('n'); th = 1.04 / np.sqrt(2.0**K); c = cm((K - 12) / 8)
+    axes[0].loglog(d.n, d.ship_rms / th, color=c, lw=1.2, label=f'K={K}')
+    axes[1].loglog(d.n, d.ertl_rms / th, color=c, lw=1.2, label=f'K={K}')
+for ax, t in zip(axes, ['shipped', 'patched (Ertl, with saturation clamp)']):
+    ax.axhline(1, color='gray', ls=':', lw=1); ax.axvline(2**32, color='gray', ls=':', lw=1)
+    ax.set_title(t); ax.set_xlabel('true number of distinct values'); ax.grid(alpha=.25); ax.set_ylim(0.5, 2e3)
+axes[0].set_ylabel('RMS error / (1.04/√m)'); axes[1].legend(fontsize=8, frameon=False, ncol=3, loc='upper left')
+axes[1].text(4e10, 0.6, 'state saturates:\nlower bound only', fontsize=8, color='gray')
+fig.suptitle('uniqCombined(K), 32-bit hash, register-level simulation (50-200 runs per point)', fontsize=11)
+fig.tight_layout(); fig.savefig('figures/fig4_sweep_k12_20.png', dpi=200)

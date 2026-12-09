@@ -1,0 +1,169 @@
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+12 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+13 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+14 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+15 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+16 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+17 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+18 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  return m*m/(2*np.log(2))/z
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+19 done
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  for k in range(q,0,-1): z=0.5*(z+C[k])
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  for k in range(q,0,-1): z=0.5*(z+C[k])
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  for k in range(q,0,-1): z=0.5*(z+C[k])
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  for k in range(q,0,-1): z=0.5*(z+C[k])
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+/workspace/research/clickhouse-uniqcombined-fix/sim/hll_sim.py:47: RuntimeWarning: divide by zero encountered in scalar divide
+  for k in range(q,0,-1): z=0.5*(z+C[k])
+/usr/local/lib/python3.13/dist-packages/numpy/_core/_methods.py:188: RuntimeWarning: invalid value encountered in subtract
+  x = um.subtract(arr, arrmean, out=...)
+20 done

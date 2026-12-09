@@ -40,3 +40,6 @@ if __name__=='__main__':
 if __name__=='__main__' and sys.argv[1]=='bump12':
     jobs=[(K,int(x*2**K),s) for K in [12,14] for x in [2.0,2.5,3.0] for s in range(1000,1200)]
     run(jobs,'results_bump12.csv')
+if __name__=='__main__' and sys.argv[1]=='big30':
+    jobs=[(17,n,s) for n in [10**9,3*10**9,6*10**9,10**10,2*10**10] for s in range(30)]
+    run(jobs,'results_big30.csv')
