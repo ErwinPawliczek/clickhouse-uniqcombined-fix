@@ -1,0 +1,17 @@
+Received exception from server (version 26.12.1):
+Code: 46. DB::Exception: Received from localhost:9000. DB::Exception: Function with name `uniqThetaState` does not exist. In scope SELECT cityHash64(hex(minState(ip))) AS minState, cityHash64(hex(maxState(ip))) AS maxState, cityHash64(hex(first_valueState(ip))) AS first_valueState, cityHash64(hex(last_valueState(ip))) AS last_valueState, cityHash64(hex(topKState(ip))) AS topKState, cityHash64(hex(groupArrayState(ip))) AS groupArrayState, cityHash64(hex(groupUniqArrayState(ip))) AS groupUniqArrayState, cityHash64(hex(uniqState(ip))) AS uniqState, cityHash64(hex(uniqExactState(ip))) AS uniqExactState, cityHash64(hex(uniqCombinedState(ip))) AS uniqCombinedState, cityHash64(hex(uniqCombined64State(ip))) AS uniqCombined64State, cityHash64(hex(uniqHLL12State(ip))) AS uniqHLL12State, cityHash64(hex(uniqThetaState(ip))) AS uniqThetaState FROM (SELECT CAST(CAST(num, 'UInt32'), 'IPv4') AS ip FROM (SELECT arrayJoin(range(999999999, number)) AS num FROM numbers(999999999, 50)) ORDER BY ip ASC). (UNKNOWN_FUNCTION)
+(query: select
+  cityHash64(hex( minState(ip) )) AS minState,
+  cityHash64(hex( maxState(ip) )) AS maxState,
+  cityHash64(hex( first_valueState(ip) )) AS first_valueState,
+  cityHash64(hex( last_valueState(ip) )) AS last_valueState,
+  cityHash64(hex( topKState(ip) )) AS topKState,
+  cityHash64(hex( groupArrayState(ip) )) AS groupArrayState,
+  cityHash64(hex( groupUniqArrayState(ip) )) AS groupUniqArrayState,
+  cityHash64(hex( uniqState(ip) )) AS uniqState,
+  cityHash64(hex( uniqExactState(ip) )) AS uniqExactState,
+  cityHash64(hex( uniqCombinedState(ip) )) AS uniqCombinedState,
+  cityHash64(hex( uniqCombined64State(ip) )) AS uniqCombined64State,
+  cityHash64(hex( uniqHLL12State(ip) )) AS uniqHLL12State,
+  cityHash64(hex( uniqThetaState(ip) )) AS uniqThetaState
+  from ( select num::UInt32::IPv4 ip from (select arrayJoin(range(999999999, number)) as num from numbers(999999999,50)) order by ip ) format Vertical;)

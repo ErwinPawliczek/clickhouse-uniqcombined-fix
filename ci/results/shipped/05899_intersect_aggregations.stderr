@@ -1,0 +1,4 @@
+Received exception from server (version 26.12.1):
+Code: 46. DB::Exception: Received from localhost:9000. DB::Exception: Function with name `uniqThetaStateIf` does not exist. In scope SELECT uniqThetaStateIf(number, number < 30000) AS a, uniqThetaStateIf(number, number >= 10000) AS b FROM numbers(50000). (UNKNOWN_FUNCTION)
+(query: SELECT finalizeAggregation(intersectAggregations(a, b)) = finalizeAggregation(uniqThetaIntersect(a, b))
+FROM (SELECT uniqThetaStateIf(number, number < 30000) AS a, uniqThetaStateIf(number, number >= 10000) AS b FROM numbers(50000));)

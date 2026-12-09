@@ -1,0 +1,3 @@
+Received exception from server (version 26.12.1):
+Code: 46. DB::Exception: Received from localhost:9000. DB::Exception: Function with name `BLAKE3` does not exist. In scope SELECT BLAKE3(''). (UNKNOWN_FUNCTION)
+(query: SELECT BLAKE3('');)

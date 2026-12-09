@@ -1,5 +1,5 @@
 diff --git a/src/Common/HyperLogLogCounter.h b/src/Common/HyperLogLogCounter.h
-index 5e5fa31..4d4d008 100644
+index 5e5fa31..59e6e9e 100644
 --- a/src/Common/HyperLogLogCounter.h
 +++ b/src/Common/HyperLogLogCounter.h
 @@ -18,6 +18,7 @@
@@ -37,7 +37,7 @@ index 5e5fa31..4d4d008 100644
  
          if (final_estimate < 0)
              throw DB::Exception(DB::ErrorCodes::INCORRECT_DATA, "Corrupted HyperLogLog state: the estimate {} is negative", final_estimate);
-@@ -710,46 +718,84 @@ private:
+@@ -710,46 +718,93 @@ private:
              return applyLinearCorrection(raw_estimate);
          if ((mode == HyperLogLogMode::BiasCorrected) && !BiasEstimator::isTrivial())
              return applyBiasCorrection(raw_estimate);
@@ -86,6 +86,15 @@ index 5e5fa31..4d4d008 100644
 -                fixed_estimate = raw_estimate;
          }
 -        else
++
++        /// The counts of a corrupted state can wrap below zero (see `Denominator::update`); then they no longer add up.
++        UInt64 total = 0;
++        for (int rank = 0; rank <= max_rank; ++rank)
++            total += counts[rank];
++        if (unlikely(total != bucket_count))
++            throw DB::Exception(
++                DB::ErrorCodes::INCORRECT_DATA,
++                "Corrupted HyperLogLog state: the rank counts add up to {}, not to the number of buckets {}", total, bucket_count);
 +
 +        /// When every register is at `max_rank`, the state only bounds the count from below (for a 32-bit hash and K = 17, at
 +        /// about 2^32 * ln(2^17) = 5 * 10^10) and the formula gives infinity. Take one register as one rank lower instead.
