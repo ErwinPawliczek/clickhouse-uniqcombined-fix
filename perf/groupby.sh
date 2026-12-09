@@ -16,5 +16,5 @@ run gb_k17_2k_groups "" "SELECT sum(u) FROM (SELECT number % 2000 AS k, uniqComb
 # 100,000 groups x 10k distinct (K=12, HyperLogLog mode): ~2 GB of states
 run gb_k12_100k_groups "" "SELECT sum(u) FROM (SELECT number % 100000 AS k, uniqCombined(12)(intHash64(number)) AS u FROM numbers_mt(1000000000) GROUP BY k)"
 # finalization only (states built first in the same session; --time reports the last query only)
-run fin_k12_100k_groups "CREATE TABLE t ENGINE = Memory AS SELECT number % 100000 AS k, uniqCombinedState(12)(intHash64(number)) AS s FROM numbers_mt(1000000000) GROUP BY k;" "SELECT sum(finalizeAggregation(s)) FROM t"
-run fin_k17_2k_groups "CREATE TABLE t ENGINE = Memory AS SELECT number % 2000 AS k, uniqCombinedState(intHash64(number)) AS s FROM numbers_mt(1000000000) GROUP BY k;" "SELECT sum(finalizeAggregation(s)) FROM t"
+run fin_k12_100k_groups "DROP TABLE IF EXISTS t; CREATE TABLE t ENGINE = Memory AS SELECT number % 100000 AS k, uniqCombinedState(12)(intHash64(number)) AS s FROM numbers_mt(1000000000) GROUP BY k;" "SELECT sum(finalizeAggregation(s)) FROM t"
+run fin_k17_2k_groups "DROP TABLE IF EXISTS t; CREATE TABLE t ENGINE = Memory AS SELECT number % 2000 AS k, uniqCombinedState(intHash64(number)) AS s FROM numbers_mt(1000000000) GROUP BY k;" "SELECT sum(finalizeAggregation(s)) FROM t"

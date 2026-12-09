@@ -1,0 +1,32 @@
+shipped,gb_k17_2k_groups,7.14,999998884
+shipped,gb_k12_100k_groups,18.448,1015348262
+shipped,fin_k12_100k_groups,ERROR,0.033
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+shipped,fin_k17_2k_groups,ERROR,0.003
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+patched,gb_k17_2k_groups,7.079,999999799
+patched,gb_k12_100k_groups,18.531,1000210909
+patched,fin_k12_100k_groups,ERROR,0.004
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+patched,fin_k17_2k_groups,ERROR,0.003
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+shipped,gb_k17_2k_groups,6.902,999998884
+shipped,gb_k12_100k_groups,18.659,1015348262
+shipped,fin_k12_100k_groups,ERROR,0.004
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+shipped,fin_k17_2k_groups,ERROR,0.003
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+patched,gb_k17_2k_groups,7.42,999999799
+patched,gb_k12_100k_groups,19.092,1000210909
+patched,fin_k12_100k_groups,ERROR,0.004
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+patched,fin_k17_2k_groups,ERROR,0.003
+Code: 57. DB::Exception: Table default.t already exists. (TABLE_ALREADY_EXISTS)
+shipped,fin_k12_100k_groups,0.196,1015348262
+shipped,fin_k17_2k_groups,0.032,999998884
+patched,fin_k12_100k_groups,0.187,1000210909
+patched,fin_k17_2k_groups,0.031,999999799
+shipped,fin_k12_100k_groups,0.187,1015348262
+shipped,fin_k17_2k_groups,0.04,999998884
+patched,fin_k12_100k_groups,0.201,1000210909
+patched,fin_k17_2k_groups,0.031,999999799
