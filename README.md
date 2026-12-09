@@ -93,8 +93,8 @@ z = m·τ(1 − C_(q+1)/m);  for k = q..1: z = (z + C_k)/2;  z += m·σ(C_0/m); 
 2. **Real states + real header.** The official binary exported `uniqCombined(K)(x)` and `uniqCombinedState(K)(x)` for
    `x = intHash64(number + seed·10^11)`. `harness/` compiles the real `HyperLogLogCounter.h` shipped and patched
    (only I/O and exception headers stubbed) and calls `size()` on each state. On 2,337 states (K=12..20, 1M..20B, all
-   input types) the shipped harness returns exactly what the binary returned; the patched harness returns exactly what
-   the patched build returns.
+   input types) the shipped harness returns exactly what the binary returned; on 2,200 of them the patched harness returns
+   exactly what the patched build returns (`ci/results/patched_build_vs_harness.txt`).
 3. **Cross-check against independent implementations.** On 2,200 real states the patched estimate is bit-identical
    to Ertl's reference code (`ImprovedRawEstimator`, on-demand and precalculated, copied verbatim into `xcheck/`) and
    to Redis's `hllSigma`/`hllTau` formula, and the rounded result equals Redis's `llroundl` in every case (max
